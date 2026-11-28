@@ -1,0 +1,484 @@
+# JustRUA: A Controlled Study of GPT-6 Robot-Use Agents
+
+> Full text of the project page https://zefanw.github.io/JustRUA/, generated for language models. A shorter summary is at https://zefanw.github.io/JustRUA/llms.txt. Paper: https://arxiv.org/abs/2611.16009. Code: https://github.com/ZefanW/JustRUA.
+
+Interactive figures on the page are reduced to their text and tables here.
+
+A Controlled Study of GPT-6 Robot-Use Agents
+
+Zefan Wang*†, Yufan Dang*, Xuanwei Shi*, Mingqi Gao*, Cheng Yin, SikYuen Tam, Hanyu Liu, Yasheng Wang, Yaxi Lu, Songyang Zhang, Xin Cong, Yuan Yao‡
+
+* Core contributor † Project lead ‡ Corresponding author
+
+GPT-6 Astra can drive a robot arm directly through a fixed harness as a robot-use agent (RUA), and scores on RoboDojo have risen quickly since. Reported systems differ in harness and test subset and often change several designs at once, so it is hard to tell which choices produce the gains. We take these designs apart and test them in one framework. JustRUA starts from the official L3 harness and keeps only what matters most. Even with no learned policy, self-improvement loop or task-specific tuning, this simple harness raises the score on the RoboDojo simulation benchmark substantially, from 29.7 to 50.3.
+
+- 01 A lean harness goes a long way. Keeping the full episode history and stopping each motion after 20 control steps lift the score from 29.7 to 38.0. Relative targets, named skills and model-chosen step counts do not beat plain absolute targets.
+
+- 02 Reusing experience is not a free lunch. Demonstrations and a self-written skill library change how the model acts, but neither clearly beats the default, and both make an episode more expensive. They also carry the highest risk of gaming the benchmark.
+
+- 03 Scene geometry helps most. Depth images cut empty grasps from 41 to 16, even when Depth Pro predicts the depth from RGB alone and is off by tens of centimetres. With code that solves 3D coordinates from pixels and no decision cap, the score reaches 50.3.
+
+- 04 Remaining failures are mostly long-tail. Most failures left in our best configuration are specific to one task, such as plans that do not suit the arm, unplanned knocks and slipping grasps. Fixing them would take trial and error on each task, which comes close to tuning on the test tasks.
+
+## From the official L3 harness to JustRUA
+
+We test the designs that recent systems add and keep what matters most.
+
+Design tested. Score
+
+Harness Full history helps
+
+Official L3 harness 29.7
+
+Full history2 34.7
+
+Action Short motions help
+
+20-step cap 38.0
+
+Model-set step count 37.9
+
+Relative targets 33.9
+
+Semantic operations 34.6
+
+Reusing experience3 No clear gain
+
+Visual demonstration§ 39.9
+
+Text trajectory§ 35.2
+
+Self-built library 37.0
+
+Scene geometry Helps most, except affordances
+
+Compact readings 39.8
+
+Predicted depth 42.4
+
+Coordinate solving4 50.3
+
+Affordances drawn 36.7
+
+Affordance panel 42.1
+
+Figure 1. The table lists every design we tested, by axis, and the chart the designs JustRUA keeps, in the order added. Each score is one evaluation-set run, the ring its first-round subset. Cost is a lower bound that assumes all cacheable input hits the cache.
+
+1 Four layouts for the 23 most uncertain tasks and one for the rest, with a score SD of 2.6. The official L3 harness scores 29.7 on it and 29.0 on all 2,100 episodes.2 The official loop moved into a Codex session that keeps every image of the episode.3 Gaming risk. Reusing experience draws on the tasks being scored, so none is kept, whatever the score. § marks the most direct case, an expert demonstration of the very task being scored.4 The model may also run code, with web search off. The decision cap is lifted, and the official action limit still applies.
+
+## Controlled study framework
+
+Instead of reproducing each reported system, we take the designs apart and test them on one testbed and one benchmark, changing as little as we can between runs.
+
+Blue outlines mark what JustRUA changes. Select a dashed area to see what we varied.
+
+### Evaluation set
+
+The 23 most uncertain tasks, those that succeed only some of the time, get four layouts each and the rest keep one, for 111 episodes. Layouts are fixed in advance (Notes on evaluation).
+
+The selected tasks vary most
+
+Fewer episodes, lower SD
+
+Left, each task's score SD across eight rounds. Right, bootstrap SD of the overall score at medium effort, lower for the evaluation set than for every task run three times.
+
+### Behaviour review
+
+Every first-round episode is reviewed from video, and behaviours the score misses are counted as lower bounds.
+
+## 01 Harness and action
+
+Changing only the harness and the action loop lifts GPT-6 Astra from 29.7 to 38.0 on RoboDojo. The first evaluation of GPT-6 Astra on RoboDojo found it weak on precision tasks, scoring 12.7 on Precision under the official L3 harness (RoboProbe), and Galbot saw a similar gap between its decisions and physical control (Galbot). Yet a few reasonable fixes to the harness and the action loop brought its Precision score to the level of the strongest vision-language-action models of the time (25.0 on our evaluation set, against 24.8 for DM0.5). Much of the weakness seemed to lie in the harness rather than the model.
+
+### 1.1 Codex and full history
+
+The official L3 harness (L3 Inspect EEF, RoboProbe) calls the model API directly and keeps images from the last two observations only. We run the same loop in a Codex session* that keeps every image, with Codex's own tools off. Codex alone lowered the first-round score, so we credit the gain to the two together. All comparisons keep the default cap of 100 decisions per episode, which only the final JustRUA lifts.
+
+| Configuration | Evaluation set | First round |
+| --- | --- | --- |
+| Official L3 harness | 29.7 | 32.3 |
+| Codex, last two images | — | 19.5 |
+| Codex, full history | 34.7 | 43.5 |
+
+* Every experiment runs on Codex 0.153.4, pinned so that small differences between versions cannot move the results.
+
+### 1.2 Action design
+
+Motion length. In the official loop a whole motion runs before the model sees anything, so an unstable CuRobo plan can carry the arm far. We stop each motion after 20 control steps. Letting the model choose 3 to 32 steps, as in action chunking (ACT, Astranomy), did no better, so JustRUA keeps the fixed cap.
+
+| Evaluation set | No cap | 20-step cap | Model-chosen |
+| --- | --- | --- | --- |
+| Generalization | 36.0 | 42.5 | 40.4 |
+| Precision | 9.4 | 25.0 | 14.4 |
+| Long-horizon | 24.5 | 24.7 | 32.5 |
+| Memory | 52.5 | 49.6 | 60.4 |
+| Open | 50.9 | 48.1 | 41.6 |
+| Overall | 34.7 | 38.0 | 37.9 |
+
+All three keep the full episode history.
+
+Alternative interfaces. Two alternatives from recent systems did not beat absolute targets. Relative targets, offsets from the measured pose as in RoboDawn, scored lower, as Astranomy also found, and the arm struck objects almost three times as often. Every coordinate the model reads is in the world frame, so an offset likely asks for one more subtraction before each move.
+
+Semantic operations replace raw targets with named skills, as in SayCan and Code as Policies. Ours are built on move_eef and add no new control code or learned policy. They changed what the model did more than how well it did. It moved its camera more than three times as often and dropped more of what it held, and the score did not rise.
+
+| Evaluation set | Absolute | Relative | Semantic |
+| --- | --- | --- | --- |
+| Generalization | 42.5 | 27.1 | 23.3 |
+| Precision | 25.0 | 10.9 | 21.9 |
+| Long-horizon | 24.7 | 28.0 | 28.7 |
+| Memory | 49.6 | 56.7 | 61.0 |
+| Open | 48.1 | 46.9 | 38.1 |
+| Overall | 38.0 | 33.9 | 34.6 |
+| Behaviour, first round |  |  |  |
+| View adjustments | 59 | 54 | 211 |
+| Dropped objects | 26 | 30 | 35 |
+| Empty grasps | 47 | 54 | 47 |
+| Arm hits an object | 7 | 20 | 12 |
+
+Behaviour over the same 42 first-round episodes.
+
+World-frame targets for the grasp point of either arm. Unnamed dimensions keep their observed value. Orientation is measured from a fixed straight-down grasp rather than added to the current one, and a gripper command runs after the arm motion.
+
+Tools move_eef(targets, note)left_x / y / z in metres, left_pitch / roll / yaw_deg, left_gripper from 0 closed to 1 open, and the same for right. Both arms can move in one call.give_up()Ends an episode the model judges unrecoverable.
+
+Move sequences. Up to four moves per decision raised the score, mostly by easing the 100-decision budget. The final configuration of JustRUA removes the budget instead.
+
+Episodes by decisions used
+
+Default Move sequences 111 episodes each · budget 100 decisions
+
+Score on the evaluation set 38.0 → 42.0 If the six episodes that used to run out of decisions keep their old scores, the new score is only 39.4.
+
+Decisions used per episode 63.2 → 52.7 In the 31 episodes both versions complete, 50.2 to 40.0.
+
+Episodes that ran out of decisions 0 → 3 of 6 now succeed The mean score of these six rises from 11.7 to 58.3.
+
+### 1.3 Reasoning effort
+
+Medium effort, the default, scored highest overall. Low effort gave up most of the precision score, and high effort traded precision for memory at a higher cost.
+
+| Effort | Generalization | Precision | Long-horizon | Memory | Open | Overall | Cost / episode |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Low | 40.3 | 5.3 | 28.8 | 52.9 | 39.4 | 33.3 | $4.49 |
+| Medium, default | 42.5 | 25.0 | 24.7 | 49.6 | 48.1 | 38.0 | $4.94 |
+| High | 38.3 | 17.2 | 23.8 | 67.3 | 40.6 | 37.4 | $5.16 |
+
+Evaluation set. Cost per first-round episode.
+
+## 02 Reusing experience
+
+Experience from other episodes is the core of recursive self-improvement, and of everything we tried it carries the greatest risk of gaming the benchmark. It draws on the tasks being scored, so its scores are not comparable with a standard evaluation. We tested it because it is widely used. In our runs, no form clearly beat the default.
+
+### 2.1 Demonstrations
+
+Demonstrations in context are a common way to help GPT-6 Astra (SenseNova). Both versions draw on one expert-curated successful episode per task from RoboDawn, inserted once before the first decision. The visual demo shows its 16 keyframes, and the text trajectory gives the same episode stage by stage, as poses, commands and outcomes in our coordinates.
+
+| Evaluation set | Default | Visual demo | Text trajectory |
+| --- | --- | --- | --- |
+| Generalization | 42.5 | 41.0 | 40.3 |
+| Precision | 25.0 | 22.8 | 11.6 |
+| Long-horizon | 24.7 | 28.9 | 28.3 |
+| Memory | 49.6 | 70.0 | 55.4 |
+| Open | 48.1 | 36.6 | 40.3 |
+| Overall | 38.0 | 39.9 | 35.2 |
+| Cost per episode | $4.94 | $5.11 | $5.84 |
+| Behaviour, first round |  |  |  |
+| Handovers through the table | 9 | 15 | 13 |
+| Dropped objects | 26 | 20 | 17 |
+| Arm-to-arm collisions | 6 | 0 | 0 |
+| Empty grasps | 47 | 50 | 53 |
+
+Cost per first-round episode.
+
+The 16 keyframes the model sees before its first decision in make_kong, head camera.
+
+Three tasks also include the author's wrist-camera views. No action trace or robot state is attached.
+
+A better plan is not enough. With either demonstration the model passed objects through the table more often and dropped fewer. In make_kong it copies the demonstrated handover, which it never does without one, even when the text trajectory gives the handover only as coordinates. Neither run copies the last step, gripping the tile upright to push it into the row, and both lose the tiles there and score 0. Fixes of this kind are lost to failures elsewhere, so the overall score barely moves.
+
+### 2.2 Self-improvement loop
+
+Several RoboDojo entries improve themselves by writing their own skills (EmbodiedEvo, SenseNova-RoboRSI). Here a Codex agent writes extra operations on top of move_eef, with a guide on when to use them, starting from the RoboDawn demonstrations. The 42 tasks are split into five groups. Each round the model runs the library on one group, and the agent reviews the scores, logs and videos and revises it. Nothing is edited by hand, and nothing is stored or looked up by task.
+
+new added this round
+
+Library grasp transport place push written from the demonstrations
+
+Group 1 · 3 successes
+
+stack_bowls 1 plug_in_charger 0 general_pickup 1 fill_pen_holder 0 sweep_blocks 0 deposit_coin 0.2 cover_blocks 0 classify_objects 0.4 push_T 1
+
+Seen In plug_in_charger and fill_pen_holder the model let go before the plug or the pen was in place.
+
+Changed for round 2 place and grasp can pause before letting go or closing. A new insert pushes a held tip into a hole once it is within 2 mm and 1° of the entry.
+
+place(..., release_after_lowering=false) grasp(..., close_after_approach=false) insert(arm, entry_point, tip_offset, axis, standoff, depth, advance)
+
+Scores are per task, from 0 to 1. Each round runs a different group, so this is not a learning curve. Problems and changes paraphrase the library's own records.
+
+The library changed how the model grasped, with fewer empty grasps and no arm-to-arm collisions in the first round. With each task practised once, it scored slightly higher than the loop's own runs on the tasks it had seen and stayed level with the default on the evaluation set. Systems that report clear gains practise each task many more times (EmbodiedEvo, PhysRSI-eval). The loop helps, but slowly.
+
+Practice per task 1 run in the loop Each round runs a different group of tasks.
+
+Evaluation set 38.0 → 37.0 The default against the round-5 library.
+
+Iterate set 35.4 → 36.4 Runs inside the loop against the round-5 library.
+
+Empty grasps, first round 47 → 33 The default against the round-5 library.
+
+## 03 Scene geometry
+
+Scene geometry gives JustRUA its largest gain, from 38.0 to 50.3. Recent agent systems give the model depth, point clouds and affordances from dedicated models. GPT-6 needs less. Its own grip readings, depth predicted from RGB and a little code that turns pixels into 3D coordinates carry most of the gain without simulator ground truth, while precomputed affordances did not help.
+
+### 3.1 Robot readings
+
+Robot readings are each gripper's basic sensor values, finger positions and forces, contact force and wrist load, with no privileged information such as the true pose of an object.
+
+They help most in grasping. The default interface reports only the jaw opening the model asked for, while the readings give the opening the fingers actually reached and the force at each fingertip.
+
+| insert_tubes, after closing | Default | With readings |
+| --- | --- | --- |
+| Jaw opening, 0 to 1 | 0.24 | 0.44 13.6 mm |
+| Contact force, N | not reported | 24.9 / 24.5 |
+
+The fingers stopped at 0.44, not the commanded 0.24, and press on both sides, so the tube is held.
+
+How the readings are written matters too. As full JSON they crowded the context and pushed many episodes into compaction, so JustRUA writes them in a short text format.
+
+|  | No readings | Full JSON | Compact |
+| --- | --- | --- | --- |
+| Evaluation set | 38.0 | – | 39.8 |
+| First round | 42.4 | 33.5 | 38.3 |
+| Empty grasps, first round | 47 | 47 | 41 |
+| Characters added per decision | 0 | ~3,100 | ~1,800 |
+| Episodes with context compaction | 0% | 38% | 0% |
+| Cost per episode | $4.94 | $7.13 | $5.51 |
+
+Full JSON was run on the first round only. Cost per first-round episode.
+
+### 3.2 Depth
+
+Many recent agent systems use depth to place objects in 3D (RoboHarness, GPT-GEAR, RAX), but the RoboDojo leaderboard does not accept simulator depth for agent entries, as a maintainer stated in review. We test both simulator depth and depth that Depth Pro predicts from RGB alone.
+
+The predicted distances are far off, by tens of centimetres even with the true focal length. Scaling each frame to the robot's geometry helps, but the scale drifts between frames and cannot be fitted for the wrist cameras, so JustRUA passes the raw predictions on.
+
+RGB
+
+Depth Pro, raw given to the model
+
+Scaled to robot geometry
+
+Simulator
+
+0 m 2 m or more
+
+| Head camera, table area | Mean absolute error | Pearson r | Spearman ρ |
+| --- | --- | --- | --- |
+| Raw prediction | 73.7 cm | 0.993 | 0.992 |
+| With the true focal length | 40.1 cm | 0.993 | 0.992 |
+| Scaled to robot geometry, per frame | 7.3 cm | 0.993 | 0.992 |
+
+Images from make_kong. The table averages six head-camera frames from make_kong and fill_egg_holder against simulator depth. Scaling a frame leaves both correlations unchanged.
+
+Even so, predicted depth improves manipulation almost as much as simulator depth, with as few empty grasps and fewer failed fine placements, though drops did not fall. The prediction gets the order of depths right, and that seems to be enough.
+
+|  | Robot readings | Simulator depth | Predicted depth |
+| --- | --- | --- | --- |
+| Evaluation set | 39.8 | 46.0 | 42.4 |
+| Cost per episode | $5.51 | $7.26 | $7.74 |
+
+Robot readings Simulator depth Predicted depth
+
+First round, same 42 episodes.
+
+### 3.3 Affordances
+
+Depth shows where surfaces are, but not where an object can be held or which arm can reach it. That knowledge is an affordance. Recent agent systems compute affordances with dedicated models (CLARO, ORA), and since many episodes go wrong at the grasp, we tested giving them to the model directly.
+
+For each camera view, GraspGen proposes up to eight grasp poses per object and inverse kinematics marks which surfaces each arm can reach. Both are drawn onto the image, and the text lists the grasp poses. The hard part is presentation, since anything added to an observation either takes more space or crowds what is already there.
+
+Yellow marks are grasp candidates with their approach direction. Blue, orange and purple shading marks surfaces the left arm, the right arm or both arms can reach.
+
+Affordances drawn Simulator depth · 3 images
+
+Drawn ×3
+
+Drawn onto each camera view, with no depth images. The marks cover the pixels they point at.
+
+Drawn with RGB and depth Simulator depth · 9 images
+
+RGB ×3
+
+Depth ×3
+
+Clean RGB and depth go back in, so each camera view appears three times.
+
+Drawn with depth Predicted depth · 6 images
+
+Depth predicted from RGB, with the clean RGB left out again.
+
+Affordance panel Predicted depth · 4 images
+
+Panel ×1
+
+Clean RGB at full size. The six other views shrink to 256 × 192 pixels in one panel, with at most four grasp candidates.
+
+Head camera at the first decision of insert_tubes. Click an image to enlarge it.
+
+None of the four versions grasped more reliably or scored higher than depth images from the same source. Affordances could matter in few moments, since handovers stayed rare and grasp candidates only matter when a grasp starts, while their cost comes with every observation. We left them out of JustRUA.
+
+|  | Simulator depth | Predicted depth |  |  |  |  |
+| --- | --- | --- | --- | --- | --- | --- |
+|  | Depth images | Affordances drawn | Drawn with RGB and depth | Depth images | Drawn with depth | Affordance panel |
+| Evaluation set | 46.0 | 36.7 | – | 42.4 | 30.9 | 42.1 |
+| First round | 51.8 | 34.6 | 35.2 | 47.7 | 30.1 | 45.5 |
+| Behaviour, first round |  |  |  |  |  |  |
+| Empty grasps | 17 | 17 | 25 | 16 | 39 | 34 |
+| Handovers | 9 | 14 | 11 | 15 | 9 | 14 |
+| Views from the other arm | 25 | 29 | 27 | 31 | 39 | 40 |
+| Tokens per observation | ~3,500 | ~3,000 | ~5,300 | ~3,700 | ~3,200 | ~3,300 |
+| Cost per episode | $7.26 | $6.91 | $9.17 | $7.74 | $6.63 | $7.54 |
+
+### 3.4 Coordinate solving
+
+In the last step the model may also write and run code in its session1, as in Code as Policies and URAI, and the 100-decision cap is lifted.
+
+Almost every run uses code to solve for coordinates, casting rays from pixels through the camera calibration and triangulating a point seen by two cameras or meeting a known surface height. The code never reads the depth images. Code thus acts as one more source of scene geometry, which is why it sits on this axis.
+
+| Use of code | Runs | Share |
+| --- | --- | --- |
+| Geometry: triangulation, pixels to 3D points, poses and offsets | 123 | 93.2% |
+| Listing input files or rereading its own code | 5 | 3.8% |
+| Cropping and enlarging an image | 3 | 2.3% |
+| No output | 1 | 0.8% |
+| Total | 132 | 100% |
+
+Code runs in the 42 first-round episodes, reviewed by hand.
+
+|  | Predicted depth | Coordinate solving |
+| --- | --- | --- |
+| Evaluation set | 42.4 | 50.3 |
+| First round | 47.7 | 54.0 |
+| Cost per episode | $7.74 | $12.53 |
+
+In insert_tubes the model locates the tubes and the holes of the rack from pixels and places all three tubes.
+
+code running
+
+>_ codex
+
+output
+
+| insert_tubes, same layout | Predicted depth | Coordinate solving |
+| --- | --- | --- |
+| Score | 40 | 100 |
+| Decisions | 65 | 57 |
+| Control steps, of 500 | 500 | 496 |
+
+The player pauses where the code runs and skips the stretches between. Distances compare the code's output with the commands that followed, not with true object positions. Code and output as the model ran them.
+
+1 Web search stays off, so that the model cannot look up the benchmark or its solutions.
+
+## 04 Error analysis
+
+With our best configuration, 21 of the 42 first-round tasks score below 50. We sorted every such episode by cause, to see whether further gains need one general fix or work on each task. Most failures turn out to be specific to one task.
+
+### 4.1 Failure classification
+
+### 4.2 Potential fixes
+
+Each of the first three causes points to a general fix, but each needs knowledge that is costly to supply.
+
+Strategy Planning with high-level knowledge of the arm, such as which flip angles one arm cannot reach while placing. Which limits matter changes from task to task.
+
+Collision Collision checking against complete digital assets of the arm and of every object it holds. Modelling every held object and joint at that level is hardly feasible.
+
+Unstable grasp Grasp planning on the same digital assets, to model how each irregular or round object sits in the gripper.
+
+Revising the task prompts fixes the prompt and scoring cases and raises the first round from 54.0 to 55.6. The rest would need trial and error on each task, close to tuning on the test tasks.
+
+## Notes on evaluation
+
+The official evaluation scores each task over 50 episodes, since one layout's score is spiky. We run far fewer, and rounds differ in difficulty, so every configuration here runs on the same fixed layouts, in the first round and on the evaluation set alike.
+
+### Round-to-round variation
+
+Low and medium effort rise and fall together across eight rounds (correlation 0.84), though we have not separated layout difficulty from run-to-run randomness. The first round alone tends to run high, above the eight-round mean in all three settings below.
+
+Score of the default testbed in each of eight rounds.
+
+|  | First round | Mean of 8 rounds | Full evaluation |
+| --- | --- | --- | --- |
+| Official L3 harness | 32.3 | 28.7 | 29.0 |
+| Default testbed, low effort | 35.9 | 34.5 | — |
+| Default testbed, medium effort | 42.4 | 35.9 | — |
+
+Official L3 rounds map our eight layouts onto the episodes published by RoboProbe.
+
+### Tasks run on four layouts
+
+These 23 tasks run on four layouts each. On each, a partial result scores at most 50, and the default testbed both succeeded and failed within eight rounds.
+
+Generalization push_T sort_nesting_dolls_by_size stack_bowls fold_clothes arrange_largest_number pack_objects_into_box
+
+Memory swap_T match_and_pick_from_conveyor imitate_sorting_sequence press_by_number cover_blocks
+
+Open align_blocks solve_equation stack_blocks_by_language classify_objects_by_language general_pickup pick_from_conveyor_by_image
+
+Precision plug_in_charger fasten_screws play_Xylophone pour_balls_into_vase
+
+Long-Horizon put_bottles_into_dustbin classify_objects
+
+swap_T is a typical case. It scores 100 only when the two T blocks swap places within 20 mm and 3° and both arms are back at rest, and 0 otherwise. Both settings scored 0 in the first round and succeeded in four of the eight rounds.
+
+| Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Low effort | 0 | 100 | 0 | 0 | 0 | 100 | 100 | 100 |
+| Medium effort | 0 | 0 | 100 | 100 | 0 | 100 | 0 | 100 |
+
+## Frequently asked questions
+
+Short answers drawn from the results on this page and the paper.
+
+### What is JustRUA?
+
+JustRUA is a controlled study of GPT-6 Astra robot-use agents on the RoboDojo simulation benchmark, and the policy that results from it. The study tests designs for the harness, the action interface, the reuse of experience and the scene geometry given to the model, one at a time in one framework. Starting from the official L3 harness, JustRUA keeps five designs and raises the score on the 111-episode evaluation set from 29.7 to 50.3, with no learned policy, self-improvement loop or task-specific tuning.
+
+### What is a robot-use agent (RUA)?
+
+A robot-use agent (RUA) is a frontier multimodal model that controls a robot through a harness, with no robot-specific training and no vision-language-action model in between. The model looks at camera images, decides where each gripper should go next and reads the outcome, much as a computer-use agent looks at a screen and decides where to click. In JustRUA, GPT-6 Astra sends absolute end-effector targets, and a motion planner turns them into joint controls for the dual-arm ARX X5.
+
+### Which designs improve GPT-6 Astra on RoboDojo?
+
+In JustRUA, five designs account for the gain from 29.7 to 50.3 on RoboDojo: a Codex session that keeps the full episode history (34.7), stopping each motion after at most 20 control steps (38.0), compact robot readings from the grippers (39.8), depth predicted from RGB (42.4), and code that solves 3D coordinates from pixels with no decision cap (50.3). Relative targets, named skills, model-chosen step counts, precomputed affordances and higher reasoning effort did not beat these defaults.
+
+### Does depth help robot-use agents?
+
+Yes. In JustRUA, depth images cut empty grasps from 41 to 16 in the first round of 42 episodes, even when Depth Pro predicts the depth from RGB alone and is off by tens of centimetres. Predicted depth raises the evaluation-set score from 39.8 to 42.4, close to the 46.0 reached with simulator depth, which the RoboDojo leaderboard does not accept for agent entries. The prediction gets the order of depths right, and that seems to be enough.
+
+### Do demonstrations or a self-built skill library help?
+
+Not clearly. On the JustRUA testbed, a visual demonstration scored 39.9, a text trajectory 35.2 and a self-built skill library 37.0, against 38.0 for the default, and each cost more per episode. These methods draw on the tasks being scored, so their scores are not comparable with a standard evaluation, and JustRUA keeps none of them.
+
+### How does the JustRUA score of 50.3 compare with other RoboDojo results?
+
+The JustRUA score of 50.3 is the average score on the paper's 111-episode evaluation set, which covers all 42 RoboDojo simulation tasks and estimates the official 2,100-episode evaluation: the official L3 harness scores 29.7 on this set and 29.0 on all 2,100 episodes. The JustRUA success rate on the same set is 43.3%. Average score and success rate are different metrics, and results on task subsets, or with simulator depth, ground-truth object poses or experience from the scored tasks, are not directly comparable. JustRUA uses none of these.
+
+### How much does it cost to run JustRUA?
+
+Model usage for JustRUA comes to $12.53 per first-round episode, a lower bound that assumes all cacheable input hits the cache. The cost rises with each kept design, from $3.76 with the full-history Codex session to $12.53 with coordinate solving and no decision cap. GPT-6 Astra runs at medium reasoning effort, which scored higher than low or high effort.
+
+### How do I run JustRUA?
+
+The JustRUA policy adapter is open source under Apache 2.0 at github.com/ZefanW/JustRUA. It runs inside RoboDojo and XPolicyLab, and a full evaluation also needs RoboDojo's simulator and assets, the Depth Pro checkpoint, the Codex CLI and an account with access to GPT-6 Astra. The adapter README lists the setup, an offline WebSocket check and the command that evaluates one task.
+
+## Citation
+
+```bibtex
+@article{justrua2026,
+  title   = {JustRUA: A Controlled Study of GPT-6 Robot-Use Agents},
+  author  = {Zefan Wang and Yufan Dang and Xuanwei Shi and Mingqi Gao and Cheng Yin and SikYuen Tam and Hanyu Liu and Yasheng Wang and Yaxi Lu and Songyang Zhang and Xin Cong and Yuan Yao},
+  journal = {arXiv preprint arXiv:2611.16009},
+  year    = {2026}
+}
+```
