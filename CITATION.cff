@@ -1,0 +1,78 @@
+cff-version: 1.2.0
+message: "If you use JustRUA, please cite the paper below."
+title: "JustRUA: A Controlled Study of GPT-6 Robot-Use Agents"
+abstract: >-
+  JustRUA is a controlled study of GPT-6 Astra robot-use agents (RUAs) on the
+  RoboDojo simulation benchmark. Designs for the harness, the action interface,
+  the reuse of experience and the scene geometry given to the model are tested
+  one at a time in one framework. The resulting policy raises the score on the
+  111-episode evaluation set from 29.7 (official L3 harness) to 50.3, with no
+  learned policy, self-improvement loop or task-specific tuning.
+type: software
+authors:
+  - given-names: Zefan
+    family-names: Wang
+  - given-names: Yufan
+    family-names: Dang
+  - given-names: Xuanwei
+    family-names: Shi
+  - given-names: Mingqi
+    family-names: Gao
+  - given-names: Cheng
+    family-names: Yin
+  - given-names: SikYuen
+    family-names: Tam
+  - given-names: Hanyu
+    family-names: Liu
+  - given-names: Yasheng
+    family-names: Wang
+  - given-names: Yaxi
+    family-names: Lu
+  - given-names: Songyang
+    family-names: Zhang
+  - given-names: Xin
+    family-names: Cong
+  - given-names: Yuan
+    family-names: Yao
+repository-code: "https://github.com/ZefanW/JustRUA"
+url: "https://zefanw.github.io/JustRUA/"
+license: Apache-2.0
+keywords:
+  - robot-use agent
+  - GPT-6 Astra
+  - RoboDojo
+  - XPolicyLab
+  - agent harness
+  - robot manipulation
+preferred-citation:
+  type: article
+  title: "JustRUA: A Controlled Study of GPT-6 Robot-Use Agents"
+  authors:
+    - given-names: Zefan
+      family-names: Wang
+    - given-names: Yufan
+      family-names: Dang
+    - given-names: Xuanwei
+      family-names: Shi
+    - given-names: Mingqi
+      family-names: Gao
+    - given-names: Cheng
+      family-names: Yin
+    - given-names: SikYuen
+      family-names: Tam
+    - given-names: Hanyu
+      family-names: Liu
+    - given-names: Yasheng
+      family-names: Wang
+    - given-names: Yaxi
+      family-names: Lu
+    - given-names: Songyang
+      family-names: Zhang
+    - given-names: Xin
+      family-names: Cong
+    - given-names: Yuan
+      family-names: Yao
+  journal: "arXiv preprint arXiv:2611.16009"
+  year: 2026
+  doi: "10.48550/arXiv.2611.16009"
+  url: "https://arxiv.org/abs/2611.16009"
