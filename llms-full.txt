@@ -6,7 +6,7 @@ Interactive figures on the page are reduced to their text and tables here.
 
 A Controlled Study of GPT-6 Robot-Use Agents
 
-Zefan Wang*†, Yufan Dang*, Xuanwei Shi*, Mingqi Gao*, Cheng Yin, SikYuen Tam, Hanyu Liu, Yasheng Wang, Yaxi Lu, Songyang Zhang, Xin Cong, Yuan Yao‡
+Zefan Wang *†, Yufan Dang*, Xuanwei Shi*, Mingqi Gao*, Cheng Yin, SikYuen Tam, Hanyu Liu, Yasheng Wang, Yaxi Lu, Songyang Zhang, Xin Cong, Yuan Yao‡
 
 * Core contributor † Project lead ‡ Corresponding author
 

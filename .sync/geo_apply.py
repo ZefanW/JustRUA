@@ -38,6 +38,15 @@ REPO = "https://github.com/ZefanW/JustRUA"
 ADAPTER_README = REPO + "/blob/main/policy/JustRUA/README.md"
 REPLAYS = "https://huggingface.co/spaces/ZefanW/robodojo-replay-explorer"
 ARXIV = "https://arxiv.org/abs/2611.16009"
+CODE_DOI = "10.5281/zenodo.24645913"
+HOME = "https://zefanw.github.io/"
+LEAD_AUTHOR = {
+    "@id": HOME + "#person", "url": HOME, "alternateName": "王泽凡",
+    "sameAs": ["https://scholar.google.com/citations?user=TGTAeiQAAAAJ",
+               "https://github.com/ZefanW", "https://x.com/zefan_wang_ai"],
+}
+BY_OLD = '<span>Zefan Wang<sup>'
+BY_NEW = f'<span><a class="by-home" href="{HOME}">Zefan Wang</a><sup>'
 
 AUTHORS = [
     "Zefan Wang", "Yufan Dang", "Xuanwei Shi", "Mingqi Gao", "Cheng Yin",
@@ -208,6 +217,7 @@ CSS = (
     "#faq .qa:first-of-type{margin-top:30px}"
     "#faq .qa h3{font-size:19px;margin:0 0 10px}"
     "#faq .qa .f-sub{margin-bottom:0}"
+    ".by-names a.by-home{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}"
 )
 
 
@@ -256,7 +266,7 @@ def film_transcript(doc):
 def graph(lang, p, doc, en_doc):
     paper_id = BASE + "#paper"
     abstract = re.search(r'<p class="abstract">([\s\S]*?)</p>', en_doc)
-    authors = [{"@type": "Person", "name": a} for a in AUTHORS]
+    authors = [dict({"@type": "Person", "name": a}, **(LEAD_AUTHOR if a == "Zefan Wang" else {})) for a in AUTHORS]
     orgs = [dict({"@type": "Organization", "name": n}, **({"sameAs": u} if u else {})) for n, u in ORGS]
     faq = FAQ[lang]
     nodes = [
@@ -305,6 +315,8 @@ def graph(lang, p, doc, en_doc):
             "@type": "SoftwareSourceCode", "@id": REPO, "name": "JustRUA",
             "description": "The JustRUA policy adapter for RoboDojo and XPolicyLab: one GPT-6 Astra conversation per episode, absolute end-effector targets, at most 20 control steps per motion, robot readings, depth predicted by Depth Pro and coordinate solving in code.",
             "codeRepository": REPO, "url": REPO, "programmingLanguage": "Python",
+            "version": "1.0.0", "sameAs": "https://doi.org/" + CODE_DOI,
+            "identifier": {"@type": "PropertyValue", "propertyID": "DOI", "value": CODE_DOI},
             "runtimePlatform": ["RoboDojo", "XPolicyLab"],
             "license": "https://www.apache.org/licenses/LICENSE-2.0",
             "author": authors, "citation": {"@id": paper_id},
@@ -372,6 +384,7 @@ def apply(lang, en_doc=None):
     doc = replace_once(doc, '<h1><span class="just">Just</span>RUA</h1>',
                        f'<h1><span class="just">Just</span><abbr title="{p["rua_title"]}">RUA</abbr></h1>')
     doc = replace_once(doc, p["abstract_old"], p["abstract_new"])
+    doc = replace_once(doc, BY_OLD, BY_NEW)
     for anchor, lead in p["leads"]:
         if lead not in doc:
             doc = replace_once(doc, anchor, anchor.replace('<p class="sec-sub">', '<p class="sec-sub">' + lead))
@@ -437,6 +450,8 @@ def update_sync(en, zh):
         pairs += [(qe, qz), (ae, az)]
     for k, v in pairs:
         H[k] = v
+    for k in [k for k in H if BY_OLD in k]:
+        H[k.replace(BY_OLD, BY_NEW)] = H.pop(k).replace(BY_OLD, BY_NEW)
     A[E["rua_title"]] = Z["rua_title"]
     seg_path.write_text(json.dumps(seg, ensure_ascii=False, indent=1), encoding="utf-8")
 
