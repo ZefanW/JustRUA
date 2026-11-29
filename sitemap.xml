@@ -1,15 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
     <loc>https://zefanw.github.io/JustRUA/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://zefanw.github.io/JustRUA/"/>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://zefanw.github.io/JustRUA/zh/"/>
-    <lastmod>2026-11-13</lastmod>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://zefanw.github.io/JustRUA/"/>
+    <lastmod>2026-11-28</lastmod>
+    <image:image><image:loc>https://zefanw.github.io/JustRUA/og.png</image:loc></image:image>
+    <video:video>
+      <video:thumbnail_loc>https://zefanw.github.io/JustRUA/media/hero/justrua-film-v10.jpg</video:thumbnail_loc>
+      <video:title>JustRUA project film</video:title>
+      <video:description>A 1:40 film on how JustRUA raises GPT-6 Astra on RoboDojo from 29.7 to 50.3 with no learned policy, self-improvement loop or task-specific tuning.</video:description>
+      <video:content_loc>https://zefanw.github.io/JustRUA/media/hero/justrua-film-v10.mp4</video:content_loc>
+      <video:duration>100</video:duration>
+      <video:publication_date>2026-11-11</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
   </url>
   <url>
     <loc>https://zefanw.github.io/JustRUA/zh/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://zefanw.github.io/JustRUA/"/>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://zefanw.github.io/JustRUA/zh/"/>
-    <lastmod>2026-11-13</lastmod>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://zefanw.github.io/JustRUA/"/>
+    <lastmod>2026-11-28</lastmod>
+    <image:image><image:loc>https://zefanw.github.io/JustRUA/og.png</image:loc></image:image>
+    <video:video>
+      <video:thumbnail_loc>https://zefanw.github.io/JustRUA/media/hero/justrua-film-v10.jpg</video:thumbnail_loc>
+      <video:title>JustRUA 项目影片</video:title>
+      <video:description>1 分 40 秒的影片，介绍 JustRUA 如何不用学习得到的策略、自我改进循环或针对任务的调参，把 GPT-6 Astra 在 RoboDojo 上的得分从 29.7 提高到 50.3。</video:description>
+      <video:content_loc>https://zefanw.github.io/JustRUA/media/hero/justrua-film-v10.mp4</video:content_loc>
+      <video:duration>100</video:duration>
+      <video:publication_date>2026-11-11</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
   </url>
 </urlset>
