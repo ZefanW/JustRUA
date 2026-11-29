@@ -36,6 +36,9 @@ authors:
     family-names: Yao
 repository-code: "https://github.com/ZefanW/JustRUA"
 url: "https://zefanw.github.io/JustRUA/"
+doi: "10.5281/zenodo.24645913"
+version: "1.0.0"
+date-released: "2026-11-29"
 license: Apache-2.0
 keywords:
   - robot-use agent

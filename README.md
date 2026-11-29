@@ -10,6 +10,10 @@
   <a href="README_zh.md">中文</a>
 </p>
 
+<p align="center">
+  <a href="https://doi.org/10.5281/zenodo.24645913"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24645913.svg" alt="DOI 10.5281/zenodo.24645913"></a>
+</p>
+
 GPT-6 Astra can drive a robot arm directly through a harness, and scores on RoboDojo have risen quickly since. Reported systems differ in harness and test subset and often change several designs at once, so it is hard to tell which choices produce the gains. JustRUA takes these designs apart, tests them one at a time in one framework, and keeps only what matters most. With no learned policy, self-improvement loop or task-specific tuning, the score on the RoboDojo simulation benchmark rises from 29.7 to 50.3.
 
 This repository holds the resulting policy, ready to run in RoboDojo. Every design we tested, kept or not, is on the [project page](https://zefanw.github.io/JustRUA/) with its score, cost and rollouts.
