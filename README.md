@@ -88,6 +88,26 @@ With an existing RoboDojo installation, use its XPolicyLab checkout if it alread
 | [policy.py](policy/JustRUA/policy.py) | Applies the control limit to a planned motion and passes measured feedback to the next decision. |
 | [deploy.py](policy/JustRUA/deploy.py) | Connects those components to RoboDojo's environment and XPolicyLab's planner. |
 
+## FAQ
+
+### What is a robot-use agent (RUA)?
+
+A robot-use agent is a frontier multimodal model that controls a robot through a harness, with no robot-specific training and no vision-language-action model in between, much as a computer-use agent controls a screen. JustRUA studies RUAs built on GPT-6 Astra.
+
+### How does the score of 50.3 compare with other RoboDojo results?
+
+It is the average score on the paper's 111-episode evaluation set, which covers all 42 tasks and estimates the official 2,100-episode evaluation. The official L3 harness scores 29.7 on this set and 29.0 on all 2,100 episodes. JustRUA's success rate on the set is 43.3%. Results on task subsets, or with simulator depth, ground-truth object poses or experience from the scored tasks, are not directly comparable, and JustRUA uses none of these.
+
+### Does depth predicted from RGB really help?
+
+Yes. Depth images cut empty grasps from 41 to 16 in the first round, and predicted depth raises the score from 39.8 to 42.4, close to the 46.0 reached with simulator depth, which the RoboDojo leaderboard does not accept for agent entries.
+
+### Why does JustRUA keep no demonstrations or skill library?
+
+Neither clearly beat the default, both cost more per episode, and both draw on the tasks being scored.
+
+More answers are on the [project page](https://zefanw.github.io/JustRUA/#faq).
+
 ## Citation
 
 ```bibtex
