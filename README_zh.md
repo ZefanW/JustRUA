@@ -10,6 +10,10 @@
   <a href="README.md">English</a>
 </p>
 
+<p align="center">
+  <a href="https://doi.org/10.5281/zenodo.24645913"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24645913.svg" alt="DOI 10.5281/zenodo.24645913"></a>
+</p>
+
 GPT-6 Astra 可以通过一套 harness 直接控制机械臂，此后 RoboDojo 上的分数涨得很快。已有系统所用的 harness 和测试子集各不相同，而且常常同时改动好几处设计，很难看出提升到底来自哪些选择。JustRUA 把这些设计拆开，放在同一个框架里一次只测一项，只保留最关键的部分。不用学习得到的策略和自我改进循环，也不针对任务调参，RoboDojo 仿真基准上的得分从 29.7 提高到 50.3。
 
 这个仓库是最终得到的策略，可以直接在 RoboDojo 里运行。所有测试过的设计，无论是否保留，都连同得分、开销和回放放在[项目主页](https://zefanw.github.io/JustRUA/zh/)上。
