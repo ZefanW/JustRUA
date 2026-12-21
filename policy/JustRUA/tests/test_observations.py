@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 
 from XPolicyLab.policy.JustRUA.observations import Observer
+from XPolicyLab.policy.JustRUA.observations.contact_history import _migration
 from XPolicyLab.policy.JustRUA.observations.depth import CAMERAS
 from XPolicyLab.policy.JustRUA.observations.readings import render_fingers
 
@@ -22,6 +23,19 @@ class PixelModel:
         if self.calls[-1] == 1:
             raise ValueError('Unavailable camera prediction')
         return np.array([[0.5, 1.0, 1.5], [2.0, 2.1, np.nan]], dtype=np.float32)
+
+
+class TestContactHistory(unittest.TestCase):
+    def test_editing_a_reported_centroid_does_not_change_the_next_migration(self):
+        samples = [{'active': True, 'centroid': [.01, 0., 0.], 'dt': .01}]
+        first = _migration(samples)
+        first['centroid_finger_m'][0] *= 1000
+        samples.append({'active': True, 'centroid': [.012, 0., 0.], 'dt': .01})
+        movement = _migration(samples)
+        self.assertAlmostEqual(movement['distance_m'], .002)
+        self.assertAlmostEqual(movement['speed_m_s'], .2)
+        movement['centroid_finger_m'].clear()
+        self.assertEqual(_migration(samples)['centroid_finger_m'], [.012, 0., 0.])
 
 
 class TestObservations(unittest.TestCase):

@@ -295,7 +295,7 @@ def _statistics(samples):
 def _migration(samples):
     latest = samples[-1] if samples else None
     result = {"status": "unavailable", "reason_code": "insufficient_contact_history", "inference_only": True,
-              "centroid_finger_m": latest["centroid"] if latest else None,
+              "centroid_finger_m": copy.copy(latest["centroid"]) if latest else None,
               "delta_finger_m": None, "distance_m": None, "speed_m_s": None}
     if len(samples) < 2:
         return result
